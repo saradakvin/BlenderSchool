@@ -107,7 +107,7 @@ function stranDomov() {
                 </div>
             </div>
             <div class="hero-slika">
-                <img src="img/hero.jpg" alt="The cute cottage and the low-poly character from the courses, rendered in Blender">
+                <img src="img/hero.jpg?v=4" alt="The cute cottage and the low-poly character on a floating island, rendered in Blender">
                 <div class="lebdeca-oznaka l1">✔ Lesson complete · <b style="color:#22c55e">+6%</b></div>
                 <div class="lebdeca-oznaka l2"><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd> move · rotate · scale</div>
             </div>
