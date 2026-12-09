@@ -1,0 +1,4 @@
+# V mapi uploads se ne sme izvajati nobena PHP koda (varnost)
+<FilesMatch "\.(php|phtml|php\d)$">
+    Require all denied
+</FilesMatch>

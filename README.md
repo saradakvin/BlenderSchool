@@ -11,9 +11,22 @@ A W3Schools-style website for learning Blender as a complete beginner, with prog
 | **Web (GitHub Pages)** | repository root (`index.html`) | SQLite running in the browser (sql.js), saved in IndexedDB |
 | **Server (PHP)** | `php/` folder | MySQL, runs in XAMPP (see `php/README.md`) |
 
-Both use the same tables and the same SQL queries. GitHub Pages cannot run PHP or MySQL, so the web version runs the database inside the browser. Every visitor has their own database that stays saved in their browser.
+Both use the same tables and the same SQL queries.
 
-Test account: **luka17** / **demo123**
+### Online database (Supabase, PostgreSQL)
+
+GitHub Pages cannot run PHP or MySQL, so the web version uses **Supabase**, a hosted PostgreSQL database with user accounts:
+
+- Sign up / log in with **Supabase Auth** (passwords are stored as bcrypt hashes by Supabase, never in the website code)
+- Tables `uporabnik`, `napredek`, `rezultat_kviza`, `objava`, `komentar` live online (`db/supabase.sql`), so progress is the same on every device and everyone sees the same gallery
+- Gallery images go to Supabase Storage (bucket `galerija`)
+- **Row Level Security**: each user can only change their own rows, emails are not public
+- Lesson content, modules, shortcuts and quiz questions are the same for everyone, so they stay in `db/database.sql` and `db/kvizi.sql`
+- The browser keeps a copy in SQLite (sql.js), so the **SQL database** page can still run SELECT queries
+
+Setup: run `db/supabase.sql` in the Supabase SQL Editor and paste the project URL and publishable key into `js/nastavitve.js`. If `js/nastavitve.js` is empty, the site falls back to a database that only lives in the browser.
+
+Test account (only in the browser-only mode): **luka17** / **demo123**
 
 ## Features
 
@@ -36,12 +49,15 @@ All 3D images, GIFs and project step images were rendered in Blender 5.0 (Cycles
 ```
 index.html          main page
 css/style.css       styles
-js/db.js            SQLite database, saving, passwords
+js/nastavitve.js    Supabase project URL and publishable key
+js/oblak.js         online database (Supabase): accounts, saving, sync
+js/db.js            SQLite database in the browser, saving, passwords
 js/app.js           pages and app logic
 js/animacije.js     animations
 js/vendor/          sql.js (SQLite for the browser, MIT license)
 db/database.sql     tables and lesson content
 db/kvizi.sql        quiz tables and questions (loaded automatically)
+db/supabase.sql     online PostgreSQL tables + security rules (run in Supabase)
 img/lekcije/        lesson images (koraki/ = one picture per step)
 img/projekti/       step-by-step project images
 files/              finished .blend files for the projects

@@ -68,6 +68,41 @@ async function zazeniBazo() {
         await shraniBazo();
     }
     db.exec('PRAGMA foreign_keys = ON;');
+    await namestiKvize();
+    if (shranjeno) await osveziVsebino(SQL);
+}
+
+// Ko se vsebina lekcij v db/database.sql spremeni, povečaj VSEBINA_VERZIJA.
+// Obstoječa baza v brskalniku dobi nova besedila in slike lekcij,
+// računi, napredek in objave pa ostanejo.
+const VSEBINA_VERZIJA = '2';
+async function osveziVsebino(SQL) {
+    if (seja.get('bs-vsebina') === VSEBINA_VERZIJA) return;
+    try {
+        const zacasna = new SQL.Database();
+        zacasna.exec(await (await fetch('db/database.sql')).text());
+        const rez = zacasna.exec('SELECT id, naslov, vsebina, slika_gif FROM lekcija');
+        const stmt = db.prepare('UPDATE lekcija SET naslov = ?, vsebina = ?, slika_gif = ? WHERE id = ?');
+        for (const [id, naslov, vsebina, slika] of (rez[0]?.values || [])) {
+            stmt.run([naslov, vsebina, slika, id]);
+        }
+        stmt.free();
+        zacasna.close();
+        await shraniBazo();
+        seja.set('bs-vsebina', VSEBINA_VERZIJA);
+    } catch {
+        // če osvežitev ne uspe, ostane stara vsebina
+    }
+}
+
+// Kvizi so v ločeni datoteki db/kvizi.sql. Če tabel še ni (npr. baza,
+// shranjena pred dodajanjem kvizov), jih ustvari, računi in napredek ostanejo.
+async function namestiKvize() {
+    const obstaja = vrednost("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'kviz_vprasanje'");
+    if (obstaja) return;
+    const skripta = await (await fetch('db/kvizi.sql')).text();
+    db.exec(skripta);
+    await shraniBazo();
 }
 
 async function ponastaviBazo() {

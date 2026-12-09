@@ -65,6 +65,7 @@ function izrisiGlavo(stran) {
     document.getElementById('meni').innerHTML = `
         ${povezava('lekcija', 'Lessons')}
         ${povezava('bliznjice', 'Shortcuts')}
+        ${povezava('kviz', 'Quizzes')}
         ${povezava('galerija', 'Gallery')}
         ${povezava('baza', 'SQL database')}
         ${u ? `${povezava('profil', `👤 ${e(u.uporabnisko_ime)}`)}
@@ -179,9 +180,26 @@ function stranRegistracija() {
             document.getElementById('napake').innerHTML = napake.map((n) => `<div class="napaka">${e(n)}</div>`).join('');
             return;
         }
-        const id = await izvedi('INSERT INTO uporabnik (uporabnisko_ime, email, geslo_hash) VALUES (?, ?, ?)',
-            [ime, email, await zgostiGeslo(geslo)]);
-        seja.set('uporabnik_id', id);
+        if (oblak) {
+            // Spletna baza: geslo shrani Supabase Auth, vrstico v tabeli uporabnik doda sprožilec v bazi
+            const gumb = ev.target.querySelector('button');
+            gumb.disabled = true;
+            const { data, error } = await oblak.auth.signUp({ email, password: geslo, options: { data: { uporabnisko_ime: ime } } });
+            gumb.disabled = false;
+            if (error) {
+                document.getElementById('napake').innerHTML = `<div class="napaka">${e(prevediNapako(error.message))}</div>`;
+                return;
+            }
+            if (!data.session) {
+                document.getElementById('napake').innerHTML = '<div class="napaka">Account created! Check your email and click the confirmation link, then log in.</div>';
+                return;
+            }
+            await naloziIzOblaka();
+        } else {
+            const id = await izvedi('INSERT INTO uporabnik (uporabnisko_ime, email, geslo_hash) VALUES (?, ?, ?)',
+                [ime, email, await zgostiGeslo(geslo)]);
+            seja.set('uporabnik_id', id);
+        }
         obvestilo(`👋 Welcome, <b>${e(ime)}</b>! Let's start with the first lesson.`);
         pojdi('lekcija');
     };
@@ -193,17 +211,32 @@ function stranPrijava() {
         <h1>Log in</h1>
         <div id="napake"></div>
         <form id="obrazec">
-            <label>Username or email <input type="text" name="ime" required></label>
+            <label>${oblak ? 'Email' : 'Username or email'} <input type="${oblak ? 'email' : 'text'}" name="ime" required></label>
             <label>Password <input type="password" name="geslo" required></label>
             <button type="submit" class="gumb">Log in</button>
         </form>
         <p>No account yet? <a href="#/registracija">Sign up</a>.</p>
-        <p class="nasvet">Test account: <b>luka17</b> / <b>demo123</b></p>
+        ${oblak ? '' : '<p class="nasvet">Test account: <b>luka17</b> / <b>demo123</b></p>'}
     </main>`;
     document.getElementById('obrazec').onsubmit = async (ev) => {
         ev.preventDefault();
         const f = new FormData(ev.target);
         const ime = f.get('ime').trim();
+        if (oblak) {
+            const gumb = ev.target.querySelector('button');
+            gumb.disabled = true;
+            const { error } = await oblak.auth.signInWithPassword({ email: ime, password: f.get('geslo') });
+            if (!error) await naloziIzOblaka();
+            gumb.disabled = false;
+            const u = prijavljen();
+            if (u) {
+                obvestilo(`👋 Welcome back, <b>${e(u.uporabnisko_ime)}</b>!`);
+                pojdi('lekcija');
+            } else {
+                document.getElementById('napake').innerHTML = `<div class="napaka">${e(prevediNapako(error ? error.message : 'Could not load your account.'))}</div>`;
+            }
+            return;
+        }
         const u = ena('SELECT * FROM uporabnik WHERE uporabnisko_ime = ? OR email = ?', [ime, ime]);
         if (u && await preveriGeslo(f.get('geslo'), u.geslo_hash)) {
             seja.set('uporabnik_id', u.id);
@@ -235,13 +268,18 @@ function stranLekcija(idLekcije, idModula) {
         ${prejsnja ? `<a class="gumb gumb-obroba" href="#/lekcija/${prejsnja}">« Previous</a>` : ''}
         ${naslednja ? `<a class="gumb desno" href="#/lekcija/${naslednja}">Next »</a>` : ''}</div>`;
     const skupaj = u ? odstotekNapredka(u.id) : 0;
+    const zadnjaVModulu = !lekcije.some((l) => l.id_modula === lekcija.id_modula && vrsta.indexOf(l.id) > poz);
+    const kvizPolje = zadnjaVModulu ? `<div class="kviz-poziv">
+            <div><b>📝 Test yourself</b><p>This was the last lesson of “${e(modul.naslov)}”. Check what you remember with a short quiz.</p></div>
+            <a class="gumb" href="#/kviz/${modul.id}">Start the quiz »</a></div>` : '';
 
     vsebina().innerHTML = `
     <div class="postavitev">
         <aside class="levi-meni">
         ${moduli.map((m) => `<h4>${e(m.naslov)}</h4>` + lekcije.filter((l) => l.id_modula === m.id).map((l) =>
             `<a href="#/lekcija/${l.id}" class="${l.id === lekcija.id ? 'aktivna' : ''}" data-id="${l.id}">
-                ${dokoncane.includes(l.id) ? '<span class="kljukica">✔</span>' : ''}<span>${e(l.naslov)}</span></a>`).join('')).join('')}
+                ${dokoncane.includes(l.id) ? '<span class="kljukica">✔</span>' : ''}<span>${e(l.naslov)}</span></a>`).join('')
+            + `<a href="#/kviz/${m.id}" class="kviz-povezava"><span>📝 ${e(m.naslov)} Quiz</span></a>`).join('')}
         </aside>
         <main class="lekcija">
             ${u ? `<div class="napredek-glava">Course progress: <b id="odstotek">${skupaj}</b>%${vrstica(skupaj, 'vrstica')}</div>` : ''}
@@ -254,6 +292,7 @@ function stranLekcija(idLekcije, idModula) {
             ${u ? `<button id="gumb-dokoncaj" class="gumb gumb-velik ${jeDokoncana ? 'dokoncano' : ''}">
                     ${jeDokoncana ? '✔ Completed' : 'Mark as complete'}</button>`
                 : '<p class="nasvet"><a href="#/prijava">Log in</a> to save your progress.</p>'}
+            ${kvizPolje}
             ${navigacija}
         </main>
     </div>`;
@@ -265,8 +304,14 @@ function stranLekcija(idLekcije, idModula) {
     if (gumb) gumb.onclick = async () => {
         gumb.disabled = true;
         const zdaj = dokoncaneLekcije(u.id).includes(lekcija.id);
-        if (zdaj) await izvedi('DELETE FROM napredek WHERE id_uporabnika = ? AND id_lekcije = ?', [u.id, lekcija.id]);
-        else await izvedi('INSERT INTO napredek (id_uporabnika, id_lekcije) VALUES (?, ?)', [u.id, lekcija.id]);
+        try {
+            if (zdaj) await izbrisiVrstico('napredek', { id_uporabnika: u.id, id_lekcije: lekcija.id });
+            else await shraniVrstico('napredek', { id_uporabnika: u.id, id_lekcije: lekcija.id });
+        } catch (err) {
+            gumb.disabled = false;
+            obvestilo(`⚠️ Could not save: ${e(err.message)}`, 6000);
+            return;
+        }
         const p = odstotekNapredka(u.id);
         gumb.textContent = zdaj ? 'Mark as complete' : '✔ Completed';
         gumb.classList.toggle('dokoncano', !zdaj);
@@ -279,7 +324,7 @@ function stranLekcija(idLekcije, idModula) {
         if (!zdaj) {
             if (odstotekNapredka(u.id, lekcija.id_modula) === 100) {
                 konfeti();
-                obvestilo(`🏆 <b>Well done!</b> You finished the module “${e(modul.naslov)}”. You can now upload your work to the <a href="#/galerija">gallery</a>.`, 6000);
+                obvestilo(`🏆 <b>Well done!</b> You finished the module “${e(modul.naslov)}”. Test yourself in the <a href="#/kviz/${modul.id}">module quiz</a> or upload your work to the <a href="#/galerija">gallery</a>.`, 6000);
             } else {
                 obvestilo(`✔ Lesson complete. Total progress: <b>${p}%</b>`);
             }
@@ -308,11 +353,12 @@ function stranProfil() {
             </div>
         </div>
         <h2>Progress by module</h2>
-        <table class="tabela"><tr><th>Module</th><th>Progress</th><th></th></tr>
+        <table class="tabela"><tr><th>Module</th><th>Progress</th><th></th><th>Best quiz</th></tr>
         ${moduli.map((m) => {
             const p = odstotekNapredka(u.id, m.id);
             return `<tr><td><a href="#/modul/${m.id}">${e(m.naslov)}</a></td>
-                <td style="width:50%">${vrstica(p)}</td><td>${p}%${p === 100 ? ' 🏆' : ''}</td></tr>`;
+                <td style="width:45%">${vrstica(p)}</td><td>${p}%${p === 100 ? ' 🏆' : ''}</td>
+                <td>${najboljsiKviz(u.id, m.id)}</td></tr>`;
         }).join('')}
         </table>
         <h2>Recently completed</h2>
@@ -418,10 +464,18 @@ function stranGalerija() {
         if (datoteka.size > 5 * 1024 * 1024) return napaka('The image is too large (max 5 MB).');
         const tip = await vrstaSlike(datoteka);
         if (!tip) return napaka('Only JPG and PNG files are allowed.');
-        // Slika se shrani v bazo kot data URL (na GitHub Pages ni strežnika za datoteke)
-        const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(datoteka); });
-        const id = await izvedi('INSERT INTO objava (id_uporabnika, id_modula, pot_do_slike, besedilo) VALUES (?, ?, ?, ?)',
-            [u.id, idModula, url, podatki.get('besedilo').trim()]);
+        const gumb = f.querySelector('button');
+        gumb.disabled = true;
+        let id;
+        try {
+            // Spletna baza: slika gre v Supabase Storage. Brez nje se shrani v bazo kot data URL.
+            const url = oblak ? await naloziSliko(datoteka, tip)
+                : await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(datoteka); });
+            id = await shraniVrstico('objava', { id_uporabnika: u.id, id_modula: idModula, pot_do_slike: url, besedilo: podatki.get('besedilo').trim() });
+        } catch (err) {
+            gumb.disabled = false;
+            return napaka('Could not publish: ' + err.message);
+        }
         obvestilo('📸 Your work is published!');
         pojdi('objava/' + id);
     };
@@ -452,7 +506,12 @@ function stranObjava(id) {
     if (f) f.onsubmit = async (ev) => {
         ev.preventDefault();
         const besedilo = new FormData(f).get('besedilo').trim();
-        if (besedilo) await izvedi('INSERT INTO komentar (id_objave, id_uporabnika, besedilo) VALUES (?, ?, ?)', [id, u.id, besedilo]);
+        try {
+            if (besedilo) await shraniVrstico('komentar', { id_objave: id, id_uporabnika: u.id, besedilo });
+        } catch (err) {
+            obvestilo(`⚠️ Could not post: ${e(err.message)}`, 6000);
+            return;
+        }
         stranObjava(id);
         poIzrisu();
         obvestilo('💬 Comment posted.');
@@ -464,7 +523,9 @@ function stranBaza() {
     const tabele = poizvedba("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
     vsebina().innerHTML = `
     <main class="vsebina-siroka">
-        <div class="naslov-sekcije"><h2>SQL database</h2><p>The app uses an SQLite database that runs in your browser (sql.js). You can run a SELECT query here.</p></div>
+        <div class="naslov-sekcije"><h2>SQL database</h2><p>${oblak
+            ? 'Accounts, progress, quiz scores and the gallery are stored online in a PostgreSQL database (Supabase), the same on every device. Lessons, shortcuts and quiz questions come from db/database.sql. This page shows a copy in your browser (SQLite, sql.js) where you can run a SELECT query.'
+            : 'The app uses an SQLite database that runs in your browser (sql.js). You can run a SELECT query here.'}</p></div>
         <table class="tabela"><tr><th>Table</th><th>Rows</th></tr>
         ${tabele.map((t) => `<tr><td><a href="#" data-tabela="${t.name}">${t.name}</a></td>
             <td>${vrednost(`SELECT COUNT(*) FROM ${t.name}`)}</td></tr>`).join('')}
@@ -505,11 +566,151 @@ GROUP BY u.id;</textarea>
     };
 }
 
+// =================== KVIZI (v slogu W3Schools) ===================
+// Vprašanja so v tabeli kviz_vprasanje, rezultati v tabeli rezultat_kviza.
+
+const CRKE = ['A', 'B', 'C', 'D'];
+
+function najboljsiKviz(idUporabnika, idModula, kratko = true) {
+    const r = ena(`SELECT tocke, vseh FROM rezultat_kviza WHERE id_uporabnika = ? AND id_modula = ?
+                   ORDER BY tocke * 1.0 / vseh DESC, datum ASC LIMIT 1`, [idUporabnika, idModula]);
+    if (!r) return kratko ? '<a href="#/kviz/' + idModula + '">Take quiz</a>' : null;
+    return kratko ? `${r.tocke}/${r.vseh}${r.tocke === r.vseh ? ' ⭐' : ''}` : r;
+}
+
+// Pregled vseh kvizov
+function stranKvizi() {
+    const u = prijavljen();
+    const moduli = poizvedba(`SELECT m.*, (SELECT COUNT(*) FROM kviz_vprasanje k WHERE k.id_modula = m.id) AS st_vprasanj
+                              FROM modul m ORDER BY vrstni_red`);
+    vsebina().innerHTML = `
+    <main class="vsebina-siroka">
+        <div class="naslov-sekcije"><h2>Quizzes</h2>
+            <p>Every module ends with a short quiz. Pick an answer, click Next and see your score with explanations at the end.
+            ${u ? 'Your best score is saved on your profile.' : '<a href="#/prijava">Log in</a> to save your scores.'}</p></div>
+        <div class="mreza-kartic">
+        ${moduli.map((m, i) => {
+            const r = u ? najboljsiKviz(u.id, m.id, false) : null;
+            return `<a class="kartica razkrij" style="--i:${i}" href="#/kviz/${m.id}">
+                <div class="kartica-slika"><img src="${SLIKE_MODULOV[m.id] || 'img/hero.jpg'}" alt="" loading="lazy">
+                    <span class="stevilka">${m.st_vprasanj} questions</span></div>
+                <div class="kartica-telo">
+                    <h3>${e(m.naslov)} Quiz</h3>
+                    <p>${r ? `Best score: <b>${r.tocke} of ${r.vseh}</b>${r.tocke === r.vseh ? ' ⭐' : ''}` : 'Not taken yet.'}</p>
+                </div></a>`;
+        }).join('')}
+        </div>
+    </main>`;
+}
+
+// En kviz: vprašanje za vprašanjem, na koncu rezultat
+function stranKviz(idModula) {
+    const modul = ena('SELECT * FROM modul WHERE id = ?', [idModula]);
+    const vprasanja = poizvedba('SELECT * FROM kviz_vprasanje WHERE id_modula = ? ORDER BY vrstni_red', [idModula]);
+    if (!modul || !vprasanja.length) {
+        vsebina().innerHTML = '<main class="vsebina-siroka"><h1>This quiz does not exist.</h1><p><a href="#/kviz">« All quizzes</a></p></main>';
+        return;
+    }
+    const naslednjiModul = ena('SELECT id, naslov FROM modul WHERE vrstni_red > ? ORDER BY vrstni_red LIMIT 1', [modul.vrstni_red]);
+    const odgovori = [];
+    let trenutno = 0;
+
+    const izrisiVprasanje = () => {
+        const v = vprasanja[trenutno];
+        const izbran = odgovori[trenutno];
+        vsebina().innerHTML = `
+        <main class="vsebina-siroka kviz">
+            <div class="drobtine"><a href="#/kviz">Quizzes</a> · ${e(modul.naslov)}</div>
+            <h1>${e(modul.naslov)} Quiz</h1>
+            <div class="kviz-stevec">Question ${trenutno + 1} of ${vprasanja.length}</div>
+            ${vrstica(Math.round(trenutno / vprasanja.length * 100))}
+            <div class="kviz-kartica stran-vstop">
+                <h2>${e(v.vprasanje)}</h2>
+                <div class="kviz-moznosti">
+                ${CRKE.map((c) => `<label class="kviz-moznost ${izbran === c ? 'izbrana' : ''}">
+                    <input type="radio" name="odgovor" value="${c}" ${izbran === c ? 'checked' : ''}>
+                    <span class="kviz-crka">${c}</span><span>${e(v['moznost_' + c.toLowerCase()])}</span></label>`).join('')}
+                </div>
+            </div>
+            <div class="navigacija-lekcij">
+                ${trenutno > 0 ? '<button id="nazaj" class="gumb gumb-obroba">« Previous</button>' : ''}
+                <button id="naprej" class="gumb desno" ${izbran ? '' : 'disabled'}>
+                    ${trenutno === vprasanja.length - 1 ? 'Submit answers' : 'Next »'}</button>
+            </div>
+        </main>`;
+        const naprej = document.getElementById('naprej');
+        document.querySelectorAll('input[name="odgovor"]').forEach((r) => r.onchange = () => {
+            odgovori[trenutno] = r.value;
+            document.querySelectorAll('.kviz-moznost').forEach((l) => l.classList.toggle('izbrana', l.contains(r)));
+            naprej.disabled = false;
+        });
+        naprej.onclick = () => {
+            if (!odgovori[trenutno]) return;
+            if (trenutno < vprasanja.length - 1) { trenutno++; izrisiVprasanje(); window.scrollTo({ top: 0 }); }
+            else koncaj();
+        };
+        const nazaj = document.getElementById('nazaj');
+        if (nazaj) nazaj.onclick = () => { trenutno--; izrisiVprasanje(); };
+    };
+
+    const koncaj = async () => {
+        const tocke = vprasanja.filter((v, i) => odgovori[i] === v.pravilni).length;
+        const vseh = vprasanja.length;
+        const odstotek = Math.round(tocke / vseh * 100);
+        const u = prijavljen();
+        if (u) {
+            try {
+                await shraniVrstico('rezultat_kviza', { id_uporabnika: u.id, id_modula: modul.id, tocke, vseh });
+            } catch (err) {
+                obvestilo(`⚠️ Could not save the score: ${e(err.message)}`, 6000);
+            }
+        }
+        const najboljsi = u ? najboljsiKviz(u.id, modul.id, false) : null;
+        const sporocilo = odstotek === 100 ? 'Perfect! You know this module inside out.'
+            : odstotek >= 70 ? 'Well done! Check the explanations below for the ones you missed.'
+            : 'Keep going! Read the explanations and try again.';
+        vsebina().innerHTML = `
+        <main class="vsebina-siroka kviz">
+            <div class="drobtine"><a href="#/kviz">Quizzes</a> · ${e(modul.naslov)}</div>
+            <h1>Your result</h1>
+            <div class="kviz-rezultat stran-vstop ${odstotek >= 70 ? 'uspeh' : ''}">
+                <div class="kviz-tocke"><b>${tocke}</b><span>of ${vseh}</span></div>
+                <div><h2>${odstotek}% correct</h2><p>${sporocilo}</p>
+                ${u ? `<small>Saved to your profile. Best score: ${najboljsi.tocke} of ${najboljsi.vseh}.</small>`
+                    : '<small><a href="#/prijava">Log in</a> to save your score.</small>'}</div>
+            </div>
+            <h2>Answers</h2>
+            ${vprasanja.map((v, i) => {
+                const prav = odgovori[i] === v.pravilni;
+                return `<div class="kviz-pregled ${prav ? 'pravilno' : 'napacno'}">
+                    <h3>${prav ? '✔' : '✘'} ${i + 1}. ${e(v.vprasanje)}</h3>
+                    ${prav ? '' : `<p>Your answer: <b>${odgovori[i]}. ${e(v['moznost_' + odgovori[i].toLowerCase()])}</b></p>`}
+                    <p>Correct answer: <b>${v.pravilni}. ${e(v['moznost_' + v.pravilni.toLowerCase()])}</b></p>
+                    ${v.razlaga ? `<p class="kviz-razlaga">${e(v.razlaga)}</p>` : ''}
+                </div>`;
+            }).join('')}
+            <div class="navigacija-lekcij">
+                <button id="ponovi" class="gumb gumb-obroba">↻ Try again</button>
+                <a class="gumb gumb-obroba" href="#/modul/${modul.id}">Back to the lessons</a>
+                ${naslednjiModul ? `<a class="gumb desno" href="#/modul/${naslednjiModul.id}">Next module: ${e(naslednjiModul.naslov)} »</a>` : ''}
+            </div>
+        </main>`;
+        window.scrollTo({ top: 0 });
+        document.getElementById('ponovi').onclick = () => { odgovori.length = 0; trenutno = 0; izrisiVprasanje(); };
+        if (odstotek === 100) konfeti();
+        obvestilo(`📝 Quiz finished: <b>${tocke} of ${vseh}</b> correct.`);
+    };
+
+    izrisiVprasanje();
+}
+
+
 // =================== USMERJANJE ===================
 function usmeri() {
     const [stran, id] = location.hash.replace(/^#\/?/, '').split('/');
     if (stran === 'odjava') {
         seja.remove('uporabnik_id');
+        if (oblak) oblak.auth.signOut().then(naloziIzOblaka).catch(() => {});
         obvestilo('You are logged out. See you soon!');
         pojdi('');
         return;
@@ -523,6 +724,7 @@ function usmeri() {
         case 'modul': stranLekcija(null, Number(id)); break;
         case 'profil': stranProfil(); break;
         case 'bliznjice': stranBliznjice(); break;
+        case 'kviz': id ? stranKviz(Number(id)) : stranKvizi(); break;
         case 'galerija': stranGalerija(); break;
         case 'objava': stranObjava(Number(id)); break;
         case 'baza': stranBaza(); break;
@@ -531,7 +733,7 @@ function usmeri() {
     poIzrisu();
 }
 
-zazeniBazo().then(() => {
+zazeniBazo().then(naloziIzOblaka).then(() => {
     window.addEventListener('hashchange', usmeri);
     usmeri();
 }).catch((err) => {
