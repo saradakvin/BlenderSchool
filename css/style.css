@@ -405,6 +405,27 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--o
 .kviz-pregled.pravilno h3 { color: var(--zelena); }
 .kviz-pregled.napacno h3 { color: #ff6b6b; }
 .kviz-razlaga { color: var(--sivo); font-size: 15px; }
+.kviz-moznost { width: 100%; font: inherit; color: inherit; text-align: left; }
+.kviz-moznost:focus-visible { outline: 2px solid var(--oranzna); outline-offset: 2px; }
+.kviz-moznost:disabled { cursor: default; transform: none; }
+.kviz-moznost.pravilna { border-color: var(--zelena); background: rgba(34, 197, 94, .18); animation: kviz-poskok .45s ease; }
+.kviz-moznost.pravilna .kviz-crka { background: var(--zelena); color: #fff; }
+.kviz-moznost.napacna { border-color: #ff6b6b; background: rgba(255, 107, 107, .14); opacity: .75; }
+.kviz-moznost.napacna .kviz-crka { background: #ff6b6b; color: #fff; }
+.kviz-moznost:disabled:not(.pravilna):not(.napacna) { opacity: .45; }
+.kviz-odziv { margin-top: 16px; padding: 0 16px; border-radius: 12px; max-height: 0; overflow: hidden; transition: max-height .3s, padding .3s; }
+.kviz-odziv.prav, .kviz-odziv.narobe { max-height: 300px; padding: 14px 16px; }
+.kviz-odziv.prav { background: rgba(34, 197, 94, .14); border: 1px solid rgba(34, 197, 94, .5); }
+.kviz-odziv.prav b { color: var(--zelena); }
+.kviz-odziv.narobe { background: rgba(255, 107, 107, .12); border: 1px solid rgba(255, 107, 107, .5); }
+.kviz-odziv.narobe b { color: #ff6b6b; }
+.kviz-blisk { position: fixed; inset: 0; z-index: 9999; pointer-events: none; animation: kviz-blisk .8s ease-out forwards; }
+.kviz-blisk.zelen { background: radial-gradient(circle, rgba(34, 197, 94, .25), rgba(34, 197, 94, .6)); box-shadow: inset 0 0 120px 40px rgba(34, 197, 94, .8); }
+.kviz-blisk.rdec { background: radial-gradient(circle, rgba(255, 60, 60, .25), rgba(255, 60, 60, .6)); box-shadow: inset 0 0 120px 40px rgba(255, 60, 60, .8); }
+.kviz-kartica.stresi { animation: kviz-stresi .4s ease; }
+@keyframes kviz-blisk { from { opacity: 1; } to { opacity: 0; } }
+@keyframes kviz-stresi { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@keyframes kviz-poskok { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @media (max-width: 700px) {
     .kviz-poziv, .kviz-rezultat { flex-direction: column; align-items: flex-start; }
     .kviz-kartica { padding: 18px; }

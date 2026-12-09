@@ -612,12 +612,13 @@ function stranKviz(idModula) {
         return;
     }
     const naslednjiModul = ena('SELECT id, naslov FROM modul WHERE vrstni_red > ? ORDER BY vrstni_red LIMIT 1', [modul.vrstni_red]);
-    const odgovori = [];
+    // prvi[i] = odgovor ob prvem poskusu (šteje za točke); naprej gre šele ob pravilnem odgovoru
+    const prvi = [];
     let trenutno = 0;
 
     const izrisiVprasanje = () => {
         const v = vprasanja[trenutno];
-        const izbran = odgovori[trenutno];
+        let reseno = false;
         vsebina().innerHTML = `
         <main class="vsebina-siroka kviz">
             <div class="drobtine"><a href="#/kviz">Quizzes</a> · ${e(modul.naslov)}</div>
@@ -627,34 +628,62 @@ function stranKviz(idModula) {
             <div class="kviz-kartica stran-vstop">
                 <h2>${e(v.vprasanje)}</h2>
                 <div class="kviz-moznosti">
-                ${CRKE.map((c) => `<label class="kviz-moznost ${izbran === c ? 'izbrana' : ''}">
-                    <input type="radio" name="odgovor" value="${c}" ${izbran === c ? 'checked' : ''}>
-                    <span class="kviz-crka">${c}</span><span>${e(v['moznost_' + c.toLowerCase()])}</span></label>`).join('')}
+                ${CRKE.map((c) => `<button type="button" class="kviz-moznost" data-c="${c}">
+                    <span class="kviz-crka">${c}</span><span>${e(v['moznost_' + c.toLowerCase()])}</span></button>`).join('')}
                 </div>
+                <div id="kviz-odziv" class="kviz-odziv" aria-live="polite"></div>
             </div>
             <div class="navigacija-lekcij">
-                ${trenutno > 0 ? '<button id="nazaj" class="gumb gumb-obroba">« Previous</button>' : ''}
-                <button id="naprej" class="gumb desno" ${izbran ? '' : 'disabled'}>
-                    ${trenutno === vprasanja.length - 1 ? 'Submit answers' : 'Next »'}</button>
+                <button id="naprej" class="gumb desno" disabled>
+                    ${trenutno === vprasanja.length - 1 ? 'See my result »' : 'Next question »'}</button>
             </div>
         </main>`;
         const naprej = document.getElementById('naprej');
-        document.querySelectorAll('input[name="odgovor"]').forEach((r) => r.onchange = () => {
-            odgovori[trenutno] = r.value;
-            document.querySelectorAll('.kviz-moznost').forEach((l) => l.classList.toggle('izbrana', l.contains(r)));
-            naprej.disabled = false;
+        const odziv = document.getElementById('kviz-odziv');
+        document.querySelectorAll('.kviz-moznost').forEach((gumb) => gumb.onclick = () => {
+            if (reseno || gumb.disabled) return;
+            const c = gumb.dataset.c;
+            if (prvi[trenutno] === undefined) prvi[trenutno] = c;
+            if (c === v.pravilni) {
+                reseno = true;
+                gumb.classList.add('pravilna');
+                document.querySelectorAll('.kviz-moznost').forEach((g) => g.disabled = true);
+                odziv.className = 'kviz-odziv prav';
+                odziv.innerHTML = `<b>✔ Correct!</b>${v.razlaga ? ` ${e(v.razlaga)}` : ''}`;
+                utripni('zelen');
+                naprej.disabled = false;
+                naprej.focus();
+            } else {
+                gumb.classList.add('napacna');
+                gumb.disabled = true;
+                odziv.className = 'kviz-odziv narobe';
+                odziv.innerHTML = '<b>✘ Not quite.</b> Try another answer!';
+                utripni('rdec');
+            }
         });
         naprej.onclick = () => {
-            if (!odgovori[trenutno]) return;
+            if (!reseno) return;
             if (trenutno < vprasanja.length - 1) { trenutno++; izrisiVprasanje(); window.scrollTo({ top: 0 }); }
             else koncaj();
         };
-        const nazaj = document.getElementById('nazaj');
-        if (nazaj) nazaj.onclick = () => { trenutno--; izrisiVprasanje(); };
+    };
+
+    // Zelen ali rdeč blisk čez cel zaslon
+    const utripni = (barva) => {
+        document.querySelectorAll('.kviz-blisk').forEach((b) => b.remove());
+        const blisk = document.createElement('div');
+        blisk.className = 'kviz-blisk ' + barva;
+        document.body.appendChild(blisk);
+        blisk.addEventListener('animationend', () => blisk.remove());
+        setTimeout(() => blisk.remove(), 1000);
+        if (barva === 'rdec') {
+            const k = document.querySelector('.kviz-kartica');
+            k.classList.remove('stresi'); void k.offsetWidth; k.classList.add('stresi');
+        }
     };
 
     const koncaj = async () => {
-        const tocke = vprasanja.filter((v, i) => odgovori[i] === v.pravilni).length;
+        const tocke = vprasanja.filter((v, i) => prvi[i] === v.pravilni).length;
         const vseh = vprasanja.length;
         const odstotek = Math.round(tocke / vseh * 100);
         const u = prijavljen();
@@ -681,10 +710,10 @@ function stranKviz(idModula) {
             </div>
             <h2>Answers</h2>
             ${vprasanja.map((v, i) => {
-                const prav = odgovori[i] === v.pravilni;
+                const prav = prvi[i] === v.pravilni;
                 return `<div class="kviz-pregled ${prav ? 'pravilno' : 'napacno'}">
                     <h3>${prav ? '✔' : '✘'} ${i + 1}. ${e(v.vprasanje)}</h3>
-                    ${prav ? '' : `<p>Your answer: <b>${odgovori[i]}. ${e(v['moznost_' + odgovori[i].toLowerCase()])}</b></p>`}
+                    ${prav ? '' : `<p>Your first answer: <b>${prvi[i]}. ${e(v['moznost_' + prvi[i].toLowerCase()])}</b></p>`}
                     <p>Correct answer: <b>${v.pravilni}. ${e(v['moznost_' + v.pravilni.toLowerCase()])}</b></p>
                     ${v.razlaga ? `<p class="kviz-razlaga">${e(v.razlaga)}</p>` : ''}
                 </div>`;
@@ -696,7 +725,7 @@ function stranKviz(idModula) {
             </div>
         </main>`;
         window.scrollTo({ top: 0 });
-        document.getElementById('ponovi').onclick = () => { odgovori.length = 0; trenutno = 0; izrisiVprasanje(); };
+        document.getElementById('ponovi').onclick = () => { prvi.length = 0; trenutno = 0; izrisiVprasanje(); };
         if (odstotek === 100) konfeti();
         obvestilo(`📝 Quiz finished: <b>${tocke} of ${vseh}</b> correct.`);
     };

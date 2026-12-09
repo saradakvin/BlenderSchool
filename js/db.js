@@ -97,12 +97,17 @@ async function osveziVsebino(SQL) {
 
 // Kvizi so v ločeni datoteki db/kvizi.sql. Če tabel še ni (npr. baza,
 // shranjena pred dodajanjem kvizov), jih ustvari, računi in napredek ostanejo.
+// Ko se vprašanja v db/kvizi.sql spremenijo, povečaj KVIZI_VERZIJA:
+// stara vprašanja se zamenjajo z novimi, rezultati ostanejo.
+const KVIZI_VERZIJA = '2';
 async function namestiKvize() {
     const obstaja = vrednost("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'kviz_vprasanje'");
-    if (obstaja) return;
-    const skripta = await (await fetch('db/kvizi.sql')).text();
+    if (obstaja && seja.get('bs-kvizi') === KVIZI_VERZIJA) return;
+    const skripta = await (await fetch('db/kvizi.sql', { cache: 'no-cache' })).text();
+    if (obstaja) db.exec('DELETE FROM kviz_vprasanje;');
     db.exec(skripta);
     await shraniBazo();
+    seja.set('bs-kvizi', KVIZI_VERZIJA);
 }
 
 async function ponastaviBazo() {
