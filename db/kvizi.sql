@@ -80,4 +80,12 @@ INSERT INTO kviz_vprasanje (id_modula, vprasanje, moznost_a, moznost_b, moznost_
 (7, 'Why do you build only one arm and one leg first?', 'So you can mirror them and both sides are the same', 'Because Blender can only make one arm', 'To make the file smaller', 'By mistake', 'A', 'Build one side and mirror it. Both sides are then exactly the same.', 3),
 (7, 'Which shape is good for a round head?', 'A UV sphere', 'A line', 'A text object', 'A plane', 'A', 'A UV sphere is a ball, a perfect start for a head.', 4),
 (7, 'What is a torus?', 'A ring shape, like a donut', 'A light', 'A square', 'A camera', 'A', 'A torus looks like a donut. It is used for the collar of the character.', 5),
-(7, 'Which shortcut joins several selected parts into one object?', 'F12', 'Shift+D', 'Ctrl+J', 'Ctrl+Z', 'C', 'Ctrl+J joins the selected objects into one.', 6);
+(7, 'Which shortcut joins several selected parts into one object?', 'F12', 'Shift+D', 'Ctrl+J', 'Ctrl+Z', 'C', 'Ctrl+J joins the selected objects into one.', 6),
+-- 8 Animation & Rigging
+(8, 'What is a keyframe?', 'A frame you render as a picture', 'A saved value (like position) on one frame; Blender fills in the frames between', 'A key on the keyboard', 'The last frame of the animation', 'B', 'You set keyframes on a few frames and Blender calculates all the frames in between.', 1),
+(8, 'Which key inserts a keyframe?', 'K', 'F12', 'I', 'Tab', 'C', 'Press I with the mouse over the 3D Viewport. The fields turn yellow.', 2),
+(8, 'Which key plays and stops the animation?', 'Space', 'Enter', 'P', 'Esc', 'A', 'Space plays the animation. Press it again to stop.', 3),
+(8, 'In the Graph Editor, how do you make the bounce of a ball sharp at the floor?', 'Delete the keyframe', 'Press V and choose Vector on the bottom keyframe', 'Scale the ball', 'Render it twice', 'B', 'A Vector handle makes a sharp point in the curve, so the ball bounces off the floor quickly.', 4),
+(8, 'What is an armature?', 'A metal material', 'A type of light', 'A skeleton of bones that moves and bends a mesh', 'A camera lens', 'C', 'You rotate the bones of the armature and the mesh follows them.', 5),
+(8, 'Which option connects a mesh to the bones so it bends smoothly?', 'Ctrl+P, With Automatic Weights', 'Ctrl+J, Join', 'Shift+D, Duplicate', 'Ctrl+P, Object', 'A', 'Automatic Weights decides how much each bone moves each part of the mesh.', 6),
+(8, 'Which mode do you use to pose and animate bones?', 'Edit Mode', 'Sculpt Mode', 'Texture Paint', 'Pose Mode (Ctrl+Tab)', 'D', 'Edit Mode changes the skeleton itself. Pose Mode only poses it, like a puppet.', 7);

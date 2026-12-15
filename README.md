@@ -31,13 +31,13 @@ Test account (only in the browser-only mode): **luka17** / **demo123**
 ## Features
 
 - Sign up and log in (passwords are hashed: PBKDF2 in the web version, bcrypt in PHP)
-- 7 modules and 23 lessons; every basic lesson is a step-by-step mini project (what to click, which menu, which key, a "Check" after each step) with a rendered picture for every step, sidebar, Previous/Next
+- 8 modules and 26 lessons (including Animation & Rigging: keyframes, bones, posing); every basic lesson is a step-by-step mini project (what to click, which menu, which key, a "Check" after each step) with a rendered picture for every step, sidebar, Previous/Next
 - 3 guided projects (coffee mug, cute cottage, snowman) with a rendered picture for every step and a finished `.blend` file to compare
 - 1 long course: Low-Poly Character (6 chapters, 22 steps, about 6 hours) with a render for every step and a finished `.blend` file
 - "Mark as complete" button and progress percentage
 - Profile with progress per module
 - Cheat sheet with 54 shortcuts, search and category filters
-- Quizzes: one W3Schools-style quiz at the end of every module (42 questions), score with explanations, best score saved on the profile
+- Quizzes: one W3Schools-style quiz at the end of every module (49 questions), score with explanations, best score saved on the profile
 - Gallery: uploading unlocks at 100% of a module (JPG/PNG only, max 5 MB), comments
 - **SQL database** page: see all tables and run SELECT queries live
 - Animations: page transitions, reveal on scroll, counters, confetti, toasts

@@ -14,6 +14,7 @@ const SLIKE_MODULOV = {
     5: 'img/moduli/cover_5.jpg',
     6: 'img/moduli/cover_6.jpg',
     7: 'img/moduli/cover_7.jpg',
+    8: 'img/moduli/cover_8.jpg',
 };
 
 // --- Pomožne funkcije ---
