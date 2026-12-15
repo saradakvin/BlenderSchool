@@ -62,25 +62,34 @@ async function zazeniBazo() {
         db = new SQL.Database(shranjeno);
     } else {
         db = new SQL.Database();
-        const skripta = await (await fetch('db/database.sql')).text();
+        const skripta = await (await fetch('db/database.sql', { cache: 'no-cache' })).text();
         db.exec(skripta);
         await vstaviPrimerneObjave();
         await shraniBazo();
     }
     db.exec('PRAGMA foreign_keys = ON;');
+    if (shranjeno) await osveziVsebino(SQL); // najprej novi moduli, nato kvizi zanje
     await namestiKvize();
-    if (shranjeno) await osveziVsebino(SQL);
 }
 
 // Ko se vsebina lekcij v db/database.sql spremeni, povečaj VSEBINA_VERZIJA.
 // Obstoječa baza v brskalniku dobi nova besedila in slike lekcij,
 // računi, napredek in objave pa ostanejo.
-const VSEBINA_VERZIJA = '2';
+const VSEBINA_VERZIJA = '3';
 async function osveziVsebino(SQL) {
     if (seja.get('bs-vsebina') === VSEBINA_VERZIJA) return;
     try {
         const zacasna = new SQL.Database();
-        zacasna.exec(await (await fetch('db/database.sql')).text());
+        zacasna.exec(await (await fetch('db/database.sql', { cache: 'no-cache' })).text());
+        // novi moduli in lekcije (npr. Animation & Rigging) se dodajo, obstoječi ostanejo
+        const moduli = zacasna.exec('SELECT id, naslov, opis, vrstni_red FROM modul');
+        const novModul = db.prepare('INSERT OR IGNORE INTO modul (id, naslov, opis, vrstni_red) VALUES (?, ?, ?, ?)');
+        for (const v of (moduli[0]?.values || [])) novModul.run(v);
+        novModul.free();
+        const vse = zacasna.exec('SELECT id, id_modula, naslov, vsebina, slika_gif, vrstni_red FROM lekcija');
+        const novaLekcija = db.prepare('INSERT OR IGNORE INTO lekcija (id, id_modula, naslov, vsebina, slika_gif, vrstni_red) VALUES (?, ?, ?, ?, ?, ?)');
+        for (const v of (vse[0]?.values || [])) novaLekcija.run(v);
+        novaLekcija.free();
         const rez = zacasna.exec('SELECT id, naslov, vsebina, slika_gif FROM lekcija');
         const stmt = db.prepare('UPDATE lekcija SET naslov = ?, vsebina = ?, slika_gif = ? WHERE id = ?');
         for (const [id, naslov, vsebina, slika] of (rez[0]?.values || [])) {
@@ -99,7 +108,7 @@ async function osveziVsebino(SQL) {
 // shranjena pred dodajanjem kvizov), jih ustvari, računi in napredek ostanejo.
 // Ko se vprašanja v db/kvizi.sql spremenijo, povečaj KVIZI_VERZIJA:
 // stara vprašanja se zamenjajo z novimi, rezultati ostanejo.
-const KVIZI_VERZIJA = '2';
+const KVIZI_VERZIJA = '3';
 async function namestiKvize() {
     const obstaja = vrednost("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'kviz_vprasanje'");
     if (obstaja && seja.get('bs-kvizi') === KVIZI_VERZIJA) return;
