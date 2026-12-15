@@ -275,6 +275,7 @@ function stranLekcija(idLekcije, idModula) {
 
     vsebina().innerHTML = `
     <div class="postavitev">
+        <button type="button" class="gumb-seznam" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.parentElement.classList.toggle('seznam-odprt'))">☰ All lessons</button>
         <aside class="levi-meni">
         ${moduli.map((m) => `<h4>${e(m.naslov)}</h4>` + lekcije.filter((l) => l.id_modula === m.id).map((l) =>
             `<a href="#/lekcija/${l.id}" class="${l.id === lekcija.id ? 'aktivna' : ''}" data-id="${l.id}">
@@ -298,7 +299,10 @@ function stranLekcija(idLekcije, idModula) {
     </div>`;
 
     const aktivna = document.querySelector('.levi-meni a.aktivna');
-    if (aktivna) aktivna.scrollIntoView({ block: 'center' });
+    if (aktivna) {
+        const meni = aktivna.closest('.levi-meni');
+        meni.scrollTop = aktivna.offsetTop - meni.clientHeight / 2;
+    }
 
     const gumb = document.getElementById('gumb-dokoncaj');
     if (gumb) gumb.onclick = async () => {
