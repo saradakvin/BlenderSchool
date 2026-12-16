@@ -339,14 +339,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--o
 @media (max-width: 900px) {
     .hero { grid-template-columns: 1fr; padding-top: 40px; }
     .koraki { grid-template-columns: 1fr; }
-    .levi-meni { display: none; }
+    .postavitev { flex-direction: column; }
+
+    .levi-meni { display: none; width: auto; height: auto; max-height: 55vh; position: static; border-right: none; border-bottom: 1px solid var(--rob); padding: 6px 12px 16px; }
+    .seznam-odprt .levi-meni { display: block; }
     .lekcija { padding: 20px; }
     #meni a:not(.gumb-mali) { padding: 8px; font-size: 14px; }
-    .zgornja-vrstica { padding: 0 12px; gap: 10px; }
-    .logo-besedilo { display: none; }
-    #meni { overflow-x: auto; scrollbar-width: none; flex: 1; justify-content: flex-start; }
-    #meni::-webkit-scrollbar { display: none; }
+    .zgornja-vrstica { position: relative; height: auto; flex-wrap: wrap; justify-content: center; padding: 10px 12px; gap: 6px; }
+    #meni { flex-wrap: wrap; justify-content: center; gap: 2px; }
     #meni a { white-space: nowrap; }
+    #meni a.aktivna-povezava::after { left: 8px; right: 8px; }
     .hero-slika img { transform: none; }
     .lebdeca-oznaka { display: none; }
 }
@@ -434,3 +436,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--o
     .kviz-poziv, .kviz-rezultat { flex-direction: column; align-items: flex-start; }
     .kviz-kartica { padding: 18px; }
 }
+
+/* ---- Polish before submission ---- */
+a:focus-visible, button:focus-visible, .gumb:focus-visible { outline: 2px solid var(--oranzna); outline-offset: 3px; }
+.gumb-seznam {
+    display: none; margin: 12px 16px 0; padding: 10px 14px; border-radius: 12px; font-family: inherit; font-weight: 600; font-size: 15px;
+    background: var(--povrsina); color: var(--besedilo); border: 1px solid var(--rob); cursor: pointer; text-align: left;
+}
+.seznam-odprt .gumb-seznam { border-color: var(--oranzna); }
+::selection { background: rgba(255, 138, 31, .35); color: #fff; }
+@media (max-width: 900px) { .gumb-seznam { display: block; } }
