@@ -76,6 +76,14 @@ function izrisiGlavo(stran) {
 
 // =================== STRANI ===================
 
+// 3D modeli za vrtenje na domači strani (izvoženi iz files/*.blend v .glb)
+const MODELI_3D = [
+    { naslov: 'Cute Cottage', datoteka: 'files/modeli/cute_house.glb', projekt: 'Cute Cottage', kamera: '35deg 65deg 88%' },
+    { naslov: 'Coffee Mug', datoteka: 'files/modeli/mug.glb', projekt: 'Coffee Mug', kamera: '30deg 70deg auto' },
+    { naslov: 'Snowman', datoteka: 'files/modeli/snowman.glb', projekt: 'Snowman', kamera: '20deg 75deg auto' },
+    { naslov: 'Low-poly Character', datoteka: 'files/modeli/lowpoly_character.glb', projekt: null, kamera: '20deg 80deg auto' },
+];
+
 function stranDomov() {
     const u = prijavljen();
     const moduli = poizvedba(`SELECT m.*, (SELECT COUNT(*) FROM lekcija l WHERE l.id_modula = m.id) AS st_lekcij
@@ -141,6 +149,20 @@ function stranDomov() {
         ${projekti.map((pr, i) => `<a class="kartica razkrij" style="--i:${i}" href="#/lekcija/${pr.id}">
             <div class="kartica-slika"><img src="${e(pr.slika_gif || 'img/hero.jpg')}" alt="" loading="lazy"><span class="stevilka">Project ${i + 1}</span></div>
             <div class="kartica-telo"><h3>${e(pr.naslov.replace(/^Project \d: /, ''))}</h3></div></a>`).join('')}
+        </div>
+
+        <div class="naslov-sekcije razkrij"><h2>Spin the models in 3D</h2><p>These are the finished Blender models from the projects. Drag to rotate, scroll or pinch to zoom.</p></div>
+        <div class="mreza-kartic">
+        ${MODELI_3D.map((m, i) => {
+            const pr = m.projekt && projekti.find(x => x.naslov.includes(m.projekt));
+            return `<div class="kartica kartica-3d razkrij" style="--i:${i}">
+                <model-viewer src="${m.datoteka}" alt="${e(m.naslov)} – 3D model made in Blender" camera-controls auto-rotate
+                    auto-rotate-delay="0" rotation-per-second="20deg" interaction-prompt="none" shadow-intensity="1"
+                    exposure="1.05" camera-orbit="${m.kamera}" loading="lazy" touch-action="pan-y"></model-viewer>
+                <div class="kartica-telo"><h3>${e(m.naslov)}</h3>
+                    ${pr ? `<a href="#/lekcija/${pr.id}">Build it yourself »</a>` : '<small>Made in Blender</small>'}</div>
+            </div>`;
+        }).join('')}
         </div>
 
         <div class="poziv razkrij">
