@@ -814,7 +814,16 @@ function usmeri() {
     poIzrisu();
 }
 
-zazeniBazo().then(naloziIzOblaka).then(() => {
+// Spletna baza (Supabase) ni nujna: če ni dosegljiva ali se ne odzove v 8 s,
+// stran deluje naprej z lokalno bazo v brskalniku.
+function naloziIzOblakaVarno() {
+    const rok = new Promise((_, ne) => setTimeout(() => ne(new Error('timeout')), 8000));
+    return Promise.race([naloziIzOblaka(), rok]).catch((err) => {
+        console.warn('Spletna baza ni dosegljiva, uporabljam lokalno:', err);
+    });
+}
+
+zazeniBazo().then(naloziIzOblakaVarno).then(() => {
     window.addEventListener('hashchange', usmeri);
     usmeri();
 }).catch((err) => {
