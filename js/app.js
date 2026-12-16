@@ -79,7 +79,7 @@ function izrisiGlavo(stran) {
 
 // 3D modeli za vrtenje na domači strani (izvoženi iz files/*.blend v .glb)
 const MODELI_3D = [
-    { naslov: 'Cute Cottage', datoteka: 'files/modeli/cute_house.glb', projekt: 'Cute Cottage', kamera: '35deg 65deg 88%' },
+    { naslov: 'Cute Cottage', datoteka: 'files/modeli/cute_house.glb', projekt: 'Cute Cottage', kamera: '35deg 65deg 100%' },
     { naslov: 'Coffee Mug', datoteka: 'files/modeli/mug.glb', projekt: 'Coffee Mug', kamera: '30deg 70deg auto' },
     { naslov: 'Snowman', datoteka: 'files/modeli/snowman.glb', projekt: 'Snowman', kamera: '20deg 75deg auto' },
     { naslov: 'Low-poly Character', datoteka: 'files/modeli/lowpoly_character.glb', projekt: null, kamera: '20deg 80deg auto' },
@@ -153,17 +153,19 @@ function stranDomov() {
         </div>
 
         <div class="naslov-sekcije razkrij"><h2>Spin the models in 3D</h2><p>These are the finished Blender models from the projects. Drag to rotate, scroll or pinch to zoom.</p></div>
-        <div class="mreza-kartic">
-        ${MODELI_3D.map((m, i) => {
-            const pr = m.projekt && projekti.find(x => x.naslov.includes(m.projekt));
-            return `<div class="kartica kartica-3d razkrij" style="--i:${i}">
-                <model-viewer src="${m.datoteka}" alt="${e(m.naslov)} – 3D model made in Blender" camera-controls auto-rotate
-                    auto-rotate-delay="0" rotation-per-second="20deg" interaction-prompt="none" shadow-intensity="1"
-                    exposure="1.05" camera-orbit="${m.kamera}" loading="lazy" touch-action="pan-y"></model-viewer>
-                <div class="kartica-telo"><h3>${e(m.naslov)}</h3>
-                    ${pr ? `<a href="#/lekcija/${pr.id}">Build it yourself »</a>` : '<small>Made in Blender</small>'}</div>
-            </div>`;
-        }).join('')}
+        <div class="pregledovalnik-3d razkrij">
+            <model-viewer id="model-3d" src="${MODELI_3D[0].datoteka}" alt="3D model made in Blender" camera-controls auto-rotate
+                auto-rotate-delay="0" rotation-per-second="20deg" interaction-prompt="none" shadow-intensity="1"
+                exposure="1.05" camera-orbit="${MODELI_3D[0].kamera}" touch-action="pan-y"></model-viewer>
+            <div class="model-krmilo">
+                <button type="button" class="model-gumb" id="model-nazaj" aria-label="Previous model">‹</button>
+                <div class="model-opis">
+                    <h3 id="model-naslov"></h3>
+                    <div id="model-povezava"></div>
+                    <div class="model-pike">${MODELI_3D.map((m, i) => `<button type="button" data-i="${i}" aria-label="${e(m.naslov)}"></button>`).join('')}</div>
+                </div>
+                <button type="button" class="model-gumb" id="model-naprej" aria-label="Next model">›</button>
+            </div>
         </div>
 
         <div class="poziv razkrij">
@@ -172,6 +174,29 @@ function stranDomov() {
             <a href="#/modul/1" class="gumb gumb-velik">Start now »</a>
         </div>
     </main>`;
+    nastaviModele3D(projekti);
+}
+
+// Vrtiljak 3D modelov: en velik pregledovalnik, gumba naprej/nazaj in pike
+function nastaviModele3D(projekti) {
+    const mv = document.getElementById('model-3d');
+    if (!mv) return;
+    let trenutni = 0;
+    const pokazi = i => {
+        trenutni = (i + MODELI_3D.length) % MODELI_3D.length;
+        const m = MODELI_3D[trenutni];
+        const pr = m.projekt && projekti.find(x => x.naslov.includes(m.projekt));
+        if (mv.getAttribute('src') !== m.datoteka) { mv.setAttribute('camera-orbit', m.kamera); mv.setAttribute('src', m.datoteka); }
+        mv.setAttribute('alt', m.naslov + ' – 3D model made in Blender');
+        document.getElementById('model-naslov').textContent = m.naslov;
+        document.getElementById('model-povezava').innerHTML = pr
+            ? `<a href="#/lekcija/${pr.id}">Build it yourself »</a>` : '<small>Made in Blender</small>';
+        document.querySelectorAll('.model-pike button').forEach((g, j) => g.classList.toggle('aktivna', j === trenutni));
+    };
+    document.getElementById('model-nazaj').onclick = () => pokazi(trenutni - 1);
+    document.getElementById('model-naprej').onclick = () => pokazi(trenutni + 1);
+    document.querySelectorAll('.model-pike button').forEach(g => g.onclick = () => pokazi(Number(g.dataset.i)));
+    pokazi(0);
 }
 
 function stranRegistracija() {

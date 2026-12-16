@@ -174,10 +174,19 @@ img { max-width: 100%; display: block; }
     position: absolute; top: 12px; left: 12px; background: rgba(14, 16, 20, .75); backdrop-filter: blur(6px);
     padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff;
 }
-/* Kartice z vrtljivim 3D modelom (model-viewer) */
-.kartica-3d model-viewer { width: 100%; aspect-ratio: 4 / 3; height: auto; background: radial-gradient(circle at 50% 40%, #262b36 0%, var(--povrsina-2) 70%); cursor: grab; --poster-color: transparent; }
-.kartica-3d model-viewer:active { cursor: grabbing; }
-.kartica-3d:hover { transform: translateY(-4px); }
+/* Vrtiljak z velikim 3D modelom (model-viewer) */
+.pregledovalnik-3d { max-width: 960px; margin: 0 auto; }
+.pregledovalnik-3d model-viewer { width: 100%; height: clamp(320px, 60vh, 560px); background: radial-gradient(ellipse at 50% 55%, rgba(255, 138, 31, .10) 0%, rgba(255, 138, 31, 0) 60%); cursor: grab; --poster-color: transparent; outline: none; }
+.pregledovalnik-3d model-viewer:active { cursor: grabbing; }
+.model-krmilo { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 8px; }
+.model-opis { text-align: center; min-width: 200px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.model-opis h3 { margin: 0; font-size: 22px; color: #fff; }
+.model-gumb { width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--gradient); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 8px 20px rgba(255, 106, 43, .3); transition: transform var(--hitro), filter var(--hitro); }
+.model-gumb:hover { transform: scale(1.08); filter: brightness(1.1); }
+.model-gumb:focus-visible, .model-pike button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.model-pike { display: flex; gap: 8px; margin-top: 8px; }
+.model-pike button { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: none; background: rgba(255, 255, 255, .25); cursor: pointer; transition: width var(--hitro), background var(--hitro); }
+.model-pike button.aktivna { width: 24px; border-radius: 5px; background: var(--oranzna); }
 .kartica-telo { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .kartica h3 { margin: 0; font-size: 19px; color: #fff; }
 .kartica p { margin: 0; color: var(--sivo); font-size: 15px; }
